@@ -23,6 +23,8 @@ const movieSchema = new mongoose.Schema({
   mins: { type: Number, default: 0 },
   colors: { type: [String], default: ['#333333', '#777777'] },
   desc: { type: String, default: '' },
+  image: { type: String, default: '' },
+  trailer: { type: String, default: '' },
   src: { type: String, required: true },
   hot: { type: Boolean, default: false },
 }, { versionKey: false });
@@ -127,6 +129,8 @@ app.post('/movies', admin, asyncHandler(async (req, res) => {
     genre: Array.isArray(body.genre) ? body.genre.map(String) : [],
     colors: Array.isArray(body.colors) && body.colors.length >= 2 ? body.colors.map(String) : ['#333333', '#777777'],
     desc: typeof body.desc === 'string' ? body.desc : '',
+    image: typeof body.image === 'string' ? body.image.trim() : '',
+    trailer: typeof body.trailer === 'string' ? body.trailer.trim() : '',
     hot: body.hot === true,
   });
   res.status(201).json(movieDto(movie));
