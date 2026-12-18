@@ -184,8 +184,10 @@ function readLegacyData() {
 
 async function initializeDatabase() {
   const mongoUri = process.env.MONGO_URI;
-  if (!mongoUri) throw new Error('MONGO_URI is required. Set it in backend/.env.');
-  await mongoose.connect(mongoUri);
+  if (!mongoUri) throw new Error('MONGO_URI is required. Set it in the hosting provider environment.');
+  await mongoose.connect(mongoUri, {
+    serverSelectionTimeoutMS: 20000,
+  });
 
   if (!MIGRATE_JSON) return;
 
@@ -213,9 +215,17 @@ async function initializeDatabase() {
 }
 
 async function start() {
-  await initializeDatabase();
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, () => console.log(`CineStream API running on http://localhost:${port}`));
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`CineStream API listening on port ${port}`);
+  });
+
+  try {
+    await initializeDatabase();
+    console.log('CineStream API connected to MongoDB.');
+  } catch (error) {
+    console.error('Could not connect to MongoDB:', error.message);
+  }
 }
 
 start().catch((error) => {
