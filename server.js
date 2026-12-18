@@ -27,6 +27,8 @@ const movieSchema = new mongoose.Schema({
   trailer: { type: String, default: '' },
   src: { type: String, required: true },
   hot: { type: Boolean, default: false },
+  rights: { type: String, default: '' },
+  source: { type: String, default: '' },
 }, { versionKey: false });
 
 const userSchema = new mongoose.Schema({
@@ -132,6 +134,8 @@ app.post('/movies', admin, asyncHandler(async (req, res) => {
     image: typeof body.image === 'string' ? body.image.trim() : '',
     trailer: typeof body.trailer === 'string' ? body.trailer.trim() : '',
     hot: body.hot === true,
+    rights: typeof body.rights === 'string' ? body.rights.trim() : '',
+    source: typeof body.source === 'string' ? body.source.trim() : '',
   });
   res.status(201).json(movieDto(movie));
 }));
@@ -186,12 +190,57 @@ function readLegacyData() {
   }
 }
 
+async function seedPublicDomainMovies() {
+  const publicDomainMovies = [
+    {
+      _id: 'pd-nosferatu-1922',
+      title: 'Nosferatu',
+      year: 1922,
+      genre: ['Horror', 'Silent'],
+      mins: 94,
+      colors: ['#171717', '#b0a78a'],
+      desc: 'A vampire count moves into a German town, spreading fear and darkness.',
+      image: 'https://archive.org/download/nosferatu_1922/__ia_thumb.jpg',
+      src: 'https://archive.org/download/nosferatu_1922/nosferatu_1922.mp4',
+      trailer: '',
+      hot: true,
+      rights: '1922 silent film • Original-version status should be reviewed for Nigeria',
+      source: 'https://archive.org/details/nosferatu_1922',
+    },
+    {
+      _id: 'pd-cabinet-of-dr-caligari-1920',
+      title: 'The Cabinet of Dr. Caligari',
+      year: 1920,
+      genre: ['Horror', 'Mystery', 'Silent'],
+      mins: 75,
+      colors: ['#151515', '#7d7664'],
+      desc: 'A hypnotist and a somnambulist become entangled in a series of mysterious murders.',
+      image: 'https://archive.org/download/silent-the-cabinet-of-dr-caligari/__ia_thumb.jpg',
+      src: 'https://archive.org/download/silent-the-cabinet-of-dr-caligari/The%20Cabinet%20of%20Dr.%20Caligari.mp4',
+      trailer: '',
+      hot: true,
+      rights: '1920 silent film • Original-version status should be reviewed for Nigeria',
+      source: 'https://archive.org/details/silent-the-cabinet-of-dr-caligari',
+    },
+  ];
+
+  await Promise.all(publicDomainMovies.map((movie) =>
+    Movie.updateOne(
+      { _id: movie._id },
+      { $set: movie },
+      { upsert: true },
+    )
+  ));
+}
+
 async function initializeDatabase() {
   const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) throw new Error('MONGO_URI is required. Set it in the hosting provider environment.');
   await mongoose.connect(mongoUri, {
     serverSelectionTimeoutMS: 20000,
   });
+
+  await seedPublicDomainMovies();
 
   if (!MIGRATE_JSON) return;
 
